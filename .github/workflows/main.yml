@@ -24,15 +24,19 @@ jobs:
 
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v2
-      - name: add kafka repo key
-        run: wget -qO - https://packages.confluent.io/deb/4.0/archive.key | sudo apt-key add -
-        
-      - name: add kafka binary repo
-        run: sudo add-apt-repository "deb [arch=amd64] https://packages.confluent.io/deb/4.0 stable main"
-        
-      - name: install kafka binary
-        run: sudo apt-get install confluent-platform-oss-2.11
       
+      - name: install kafka
+        run: |
+          # add kafka repo key
+          sudo install -d -m 0755 /etc/apt/keyrings
+          wget -qO - https://packages.confluent.io/deb/4.0/archive.key | sudo gpg --dearmor -o /etc/apt/keyrings/confluent.gpg
+
+          # add kafka binary repo
+          echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/confluent.gpg] https://packages.confluent.io/deb/4.0 stable main" | sudo tee /etc/apt/sources.list.d/confluent.list
+          sudo apt-get update
+
+          # install kafka binary
+          sudo apt-get install -y confluent-platform-oss-2.11
 
       # Runs a set of commands using the runners shell
       - name: run test single 2
