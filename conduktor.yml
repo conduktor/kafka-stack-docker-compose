@@ -12,7 +12,7 @@ services:
   conduktor-console:
     image: conduktor/conduktor-console:1.49.1
     ports:
-      - "8080:8080"
+      - "8080:8080" # host:container. Console always listens on 8080 in the container: change only the host side
     volumes:
       - conduktor_data:/var/conduktor
     environment:

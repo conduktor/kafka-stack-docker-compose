@@ -150,7 +150,32 @@ A: Add the following line to your docker compose environment variables: `KAFKA_L
 
 **Q: How do I delete data to start fresh?**
 
-A: Your data is persisted from within the docker compose folder, so if you want for example to reset the data in the full-stack docker compose, do a `docker compose -f full-stack.yml down`.
+A: Add `-v`, for example `docker compose -f full-stack.yml down -v`. It removes the containers and their volumes.
+
+Without `-v`, the Conduktor Console and PostgreSQL named volumes survive and the next `up` reuses them. Kafka and ZooKeeper start empty after a plain `down` anyway, but their old data stays on disk in anonymous volumes until you run `docker volume prune`.
+
+**Q: How do I keep Kafka data between `down` and `up`?**
+
+A: Mount named volumes on the data directories. With ZooKeeper, persist ZooKeeper too, otherwise Kafka fails to start after the next `up`. For example in `zk-single-kafka-single.yml` (only relevant lines are shown):
+```
+  zoo1:
+    volumes:
+      - zoo1_data:/var/lib/zookeeper/data
+      - zoo1_log:/var/lib/zookeeper/log
+
+  kafka1:
+    volumes:
+      - kafka1_data:/var/lib/kafka/data
+
+volumes:
+  zoo1_data: {}
+  zoo1_log: {}
+  kafka1_data: {}
+```
+
+In the KRaft files, a volume on `/var/lib/kafka/data` for each broker is enough: it also holds the cluster metadata.
+
+`docker compose stop` and `docker compose start` keep the data without any volume configuration.
 
 **Q: Can I change the zookeeper ports?**
 
@@ -178,6 +203,15 @@ A: yes. Say you want to change `kafka1` port to `12345` (only relevant lines are
       - "12345:12345"
     environment:
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:19092,EXTERNAL://${DOCKER_HOST_IP:-127.0.0.1}:12345,DOCKER://host.docker.internal:29092
+```
+
+**Q: Can I change the Conduktor Console port?**
+
+A: yes, but change only the host side of the mapping: Console always listens on `8080` inside the container. To use port `8088`:
+```
+  conduktor-console:
+    ports:
+      - "8088:8080"
 ```
 
 **Q: Kafka is using a lot of disk space for testing. Can I reduce it?**
