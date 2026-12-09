@@ -71,6 +71,18 @@ docker compose -f conduktor-kafka-single.yml up
 docker compose -f conduktor-kafka-single.yml down
 ```
 
+## Multiple Kafka (KRaft mode)
+
+If you want three brokers without ZooKeeper, to experiment with replication and fault-tolerance on current Kafka versions. Each broker is also a KRaft controller.
+
+- Kafka will be available at `$DOCKER_HOST_IP:9092,$DOCKER_HOST_IP:9093,$DOCKER_HOST_IP:9094`
+
+Run with:
+```
+docker compose -f kraft-kafka-multiple.yml up
+docker compose -f kraft-kafka-multiple.yml down
+```
+
 
 ## Single Zookeeper / Single Kafka
 
