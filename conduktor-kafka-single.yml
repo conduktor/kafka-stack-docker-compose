@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: "some_password"
       POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
   conduktor-console:
-    image: conduktor/conduktor-console:1.36.2
+    image: conduktor/conduktor-console:1.46.2
     ports:
       - "8080:8080"
     volumes:
@@ -32,7 +32,6 @@ services:
       - "9999:9999" # JMX Port
       - "9099:9099"  # Internal inter-broker communication
     environment:
-      environment:
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
