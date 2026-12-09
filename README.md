@@ -37,10 +37,9 @@ Modify the `conduktor.yml` file, uncomment the environment variable `CONSOLE_JAV
 
 ## Full stack
 
-login: `admin@admin.io`
-password: `admin`
-
 To ease you journey with Kafka just connect to [localhost:8080](http://localhost:8080/)
+
+On first visit, Console asks you to create an admin account. To preset one instead, add `CDK_ADMIN_EMAIL` and `CDK_ADMIN_PASSWORD` to the `conduktor-console` environment in `conduktor.yml`.
 
  - Conduktor-platform: `$DOCKER_HOST_IP:8080`
  - Single Zookeeper: `$DOCKER_HOST_IP:2181`
@@ -63,6 +62,8 @@ This configuration fits most development requirements.
 
  - Kafka will be available at `$DOCKER_HOST_IP:9092`
  - Conduktor will be available at : `$DOCKER_HOST_IP:8080`
+
+On first visit, Console asks you to create an admin account. To preset one instead, add `CDK_ADMIN_EMAIL` and `CDK_ADMIN_PASSWORD` to the `conduktor-console` environment in `conduktor-kafka-single.yml`.
 
 Run with:
 ```
