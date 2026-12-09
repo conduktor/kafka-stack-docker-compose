@@ -36,7 +36,13 @@ kafka_tests(){
     echo "Testing Kafka"
     topic="testtopic"
     if grep -q kafka3 $1; then replication_factor="3"; else replication_factor="1"; fi
-    for i in 1 2 3 4 5; do echo "trying to create test topic" && kafka-topics --create --topic $topic --replication-factor $replication_factor --partitions 12 --zookeeper $DOCKER_HOST_IP:2181 && break || sleep 5; done
+    if grep -q zoo1 $1; then
+        create_topic="kafka-topics --create --topic $topic --replication-factor $replication_factor --partitions 12 --zookeeper $DOCKER_HOST_IP:2181"
+    else
+        # KRaft stacks have no ZooKeeper: use the CLI shipped in the broker image
+        create_topic="docker exec kafka1 kafka-topics --create --topic $topic --replication-factor $replication_factor --partitions 12 --bootstrap-server kafka1:19092"
+    fi
+    for i in 1 2 3 4 5; do echo "trying to create test topic" && $create_topic && break || sleep 5; done
     sleep 5
     for x in {1..100}; do echo $x; done | kafka-console-producer --broker-list $DOCKER_HOST_IP:9092 --topic $topic
     sleep 5
