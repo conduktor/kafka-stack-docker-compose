@@ -1,163 +1,116 @@
-[![Actions Status](https://github.com/conduktor/kafka-stack-docker-compose/workflows/CI/badge.svg)](https://github.com/conduktor/kafka-stack-docker-compose/actions)
-
-![logo](https://raw.githubusercontent.com/conduktor/conduktor.io-public/refs/heads/main/logo/logo-signature.png)
-# An open-source project by [Conduktor](https://conduktor.io/)
-
-This project is sponsored by [Conduktor.io](https://www.conduktor.io/), the Kafka Operations Platform for developers. 
-
-Once you have started your cluster, you can use Conduktor to easily manage it. 
-Just connect against `localhost:9092`. If you are on Mac or Windows and want to connect from another container, use `host.docker.internal:29092`
-
 # kafka-stack-docker-compose
 
-This replicates as well as possible real deployment configurations, where you have your zookeeper servers and Kafka servers distinct from each other. This solves all the networking hurdles that comes with Docker and Docker Compose, and is compatible cross platform.
+[![CI](https://github.com/conduktor/kafka-stack-docker-compose/actions/workflows/main.yml/badge.svg)](https://github.com/conduktor/kafka-stack-docker-compose/actions/workflows/main.yml)
 
-## Stack
+Docker Compose files to run Kafka on your machine: one broker or three, KRaft or ZooKeeper, with or without Schema Registry, Kafka Connect, ksqlDB and [Conduktor Console](https://www.conduktor.io/get-started). The listeners are already set up so clients can reach the brokers from your host, from other containers, and from inside the Compose network.
 
-  - Conduktor Platform
-  - Zookeeper version
-  - Kafka version
-  - Kafka Schema Registry
-  - Kafka Rest Proxy
-  - Kafka Connect
-  - ksqlDB Server
-  - Zoonavigator
+An open-source project by [Conduktor](https://www.conduktor.io/), the Kafka operations platform.
 
-For a UI tool to access your local Kafka cluster, use the free version of [Conduktor](https://www.conduktor.io/get-started).
+![Conduktor](https://raw.githubusercontent.com/conduktor/conduktor.io-public/refs/heads/main/logo/logo-signature.png)
 
-# Requirements
+## Quick start
 
-Kafka will be exposed on `127.0.0.1`.
+You need Docker with Compose v2 (`docker compose`, not the old `docker-compose`). Linux, macOS (Intel and Apple silicon) and Windows all work.
 
-## Apple M4 Support
-
-At the time of writing there is an issue with Apple M4 chip machines and running certain Java based Docker images.
-
-Modify the `conduktor.yml` file, uncomment the environment variable `CONSOLE_JAVA_OPTS: "-XX:UseSVE=0"`.
-
-## Full stack
-
-To ease you journey with Kafka just connect to [localhost:8080](http://localhost:8080/)
-
-On first visit, Console asks you to create an admin account. To preset one instead, add `CDK_ADMIN_EMAIL` and `CDK_ADMIN_PASSWORD` to the `conduktor-console` environment in `conduktor.yml`.
-
- - Conduktor-platform: `$DOCKER_HOST_IP:8080`
- - Single Zookeeper: `$DOCKER_HOST_IP:2181`
- - Single Kafka: `$DOCKER_HOST_IP:9092`
- - Kafka Schema Registry: `$DOCKER_HOST_IP:8081`
- - Kafka Rest Proxy: `$DOCKER_HOST_IP:8082`
- - Kafka Connect: `$DOCKER_HOST_IP:8083`
- - KSQL Server: `$DOCKER_HOST_IP:8088`
-- (experimental) JMX port at `$DOCKER_HOST_IP:9001`
-
-Run with:
-```
-docker compose -f full-stack.yml up
-docker compose -f full-stack.yml down
+```sh
+git clone https://github.com/conduktor/kafka-stack-docker-compose.git
+cd kafka-stack-docker-compose
+docker compose -f conduktor-kafka-single.yml up -d
 ```
 
-## Single Kafka (KRaft mode) + Conduktor
+Kafka answers on `localhost:9092` and Console on [localhost:8080](http://localhost:8080). On your first visit, Console asks you to create an admin account.
 
-This configuration fits most development requirements.
+Stop with `docker compose -f conduktor-kafka-single.yml down`. Add `-v` to delete the data as well.
 
- - Kafka will be available at `$DOCKER_HOST_IP:9092`
- - Conduktor will be available at : `$DOCKER_HOST_IP:8080`
+## Pick a stack
 
-On first visit, Console asks you to create an admin account. To preset one instead, add `CDK_ADMIN_EMAIL` and `CDK_ADMIN_PASSWORD` to the `conduktor-console` environment in `conduktor-kafka-single.yml`.
+| File | Metadata | Brokers | Also runs |
+|---|---|---|---|
+| `conduktor-kafka-single.yml` | KRaft | 1 | Conduktor Console |
+| `kraft-kafka-multiple.yml` | KRaft | 3 | |
+| `full-stack.yml` | ZooKeeper | 1 | Schema Registry, REST Proxy, Kafka Connect, ksqlDB, Conduktor Console |
+| `zk-single-kafka-single.yml` | ZooKeeper | 1 | |
+| `zk-single-kafka-multiple.yml` | ZooKeeper | 3 | |
+| `zk-multiple-kafka-single.yml` | 3 ZooKeeper nodes | 1 | |
+| `zk-multiple-kafka-multiple.yml` | 3 ZooKeeper nodes | 3 | |
+| `zk-multiple-kafka-multiple-schema-registry.yml` | 3 ZooKeeper nodes | 3 | Schema Registry |
 
-Run with:
-```
-docker compose -f conduktor-kafka-single.yml up
-docker compose -f conduktor-kafka-single.yml down
-```
+Every file starts with `docker compose -f <file> up -d` and stops with `docker compose -f <file> down`.
 
-## Multiple Kafka (KRaft mode)
+The KRaft files run Confluent Platform 8.4. Kafka 4.0 removed ZooKeeper, so the ZooKeeper files stay on Confluent Platform 7.9, the last release line that supports it. Use them to reproduce an existing ZooKeeper setup. For anything else, start with a KRaft file.
 
-If you want three brokers without ZooKeeper, to experiment with replication and fault-tolerance on current Kafka versions. Each broker is also a KRaft controller.
+The three-broker files are the ones to use for replication and failover: stop a broker with `docker stop kafka2` and partition leadership moves to the other two.
 
-- Kafka will be available at `$DOCKER_HOST_IP:9092,$DOCKER_HOST_IP:9093,$DOCKER_HOST_IP:9094`
+## Connecting to Kafka
 
-Run with:
-```
-docker compose -f kraft-kafka-multiple.yml up
-docker compose -f kraft-kafka-multiple.yml down
-```
+Each broker has three listeners, one per place your client can run:
 
+| Broker | From your host | From a container outside this stack | From a service in this stack |
+|---|---|---|---|
+| `kafka1` | `localhost:9092` | `host.docker.internal:29092` | `kafka1:19092` |
+| `kafka2` | `localhost:9093` | `host.docker.internal:29093` | `kafka2:19093` |
+| `kafka3` | `localhost:9094` | `host.docker.internal:29094` | `kafka3:19094` |
 
-## Single Zookeeper / Single Kafka
+`host.docker.internal` resolves out of the box with Docker Desktop on macOS and Windows. On Linux, start the client container with `--add-host=host.docker.internal:host-gateway`, or add `extra_hosts: ["host.docker.internal:host-gateway"]` to its Compose service.
 
-This configuration fits most development requirements.
+The other services, from your host:
 
- - Zookeeper will be available at `$DOCKER_HOST_IP:2181`
- - Kafka will be available at `$DOCKER_HOST_IP:9092`
- - (experimental) JMX port at `$DOCKER_HOST_IP:9999`
+| Service | Address | Files |
+|---|---|---|
+| Conduktor Console | [localhost:8080](http://localhost:8080) | `conduktor-kafka-single.yml`, `full-stack.yml` |
+| Schema Registry | `localhost:8081` | `full-stack.yml`, `zk-multiple-kafka-multiple-schema-registry.yml` |
+| REST Proxy | `localhost:8082` | `full-stack.yml` |
+| Kafka Connect | `localhost:8083` | `full-stack.yml` |
+| ksqlDB | `localhost:8088` | `full-stack.yml` |
+| ZooKeeper | `localhost:2181`, plus `2182` and `2183` with three nodes | ZooKeeper files |
+| JMX on `kafka1` | `localhost:9999` | `conduktor-kafka-single.yml`, `full-stack.yml`, `zk-single-kafka-single.yml`, `zk-multiple-kafka-single.yml` |
 
-Run with:
-```
-docker compose -f zk-single-kafka-single.yml up
-docker compose -f zk-single-kafka-single.yml down
-```
+### Exposing Kafka to other machines
 
-## Single Zookeeper / Multiple Kafka
+Brokers advertise `127.0.0.1` by default, so only clients on your machine can follow the address they hand out. To let other machines connect, set `DOCKER_HOST_IP` to your machine's IP when you start the stack:
 
-If you want to have three brokers and experiment with Kafka replication / fault-tolerance.
-
-- Zookeeper will be available at `$DOCKER_HOST_IP:2181`
-- Kafka will be available at `$DOCKER_HOST_IP:9092,$DOCKER_HOST_IP:9093,$DOCKER_HOST_IP:9094`
-
-
-Run with:
-```
-docker compose -f zk-single-kafka-multiple.yml up
-docker compose -f zk-single-kafka-multiple.yml down
-```
-
-## Multiple Zookeeper / Single Kafka
-
-If you want to have three zookeeper nodes and experiment with zookeeper fault-tolerance.
-
-- Zookeeper will be available at `$DOCKER_HOST_IP:2181,$DOCKER_HOST_IP:2182,$DOCKER_HOST_IP:2183`
-- Kafka will be available at `$DOCKER_HOST_IP:9092`
-- (experimental) JMX port at `$DOCKER_HOST_IP:9999`
-
-Run with:
-```
-docker compose -f zk-multiple-kafka-single.yml up
-docker compose -f zk-multiple-kafka-single.yml down
+```sh
+DOCKER_HOST_IP=192.168.1.20 docker compose -f conduktor-kafka-single.yml up -d
 ```
 
+These brokers have no authentication and no encryption, and Docker publishes their ports on every network interface. Only do this on a network you trust.
 
-## Multiple Zookeeper / Multiple Kafka
+## Conduktor Console
 
-If you want to have three zookeeper nodes and three Kafka brokers to experiment with production setup.
+Console comes with `conduktor-kafka-single.yml` and `full-stack.yml`, already connected to the cluster. In `full-stack.yml` it also knows about Schema Registry and Kafka Connect.
 
-- Zookeeper will be available at `$DOCKER_HOST_IP:2181,$DOCKER_HOST_IP:2182,$DOCKER_HOST_IP:2183`
-- Kafka will be available at `$DOCKER_HOST_IP:9092,$DOCKER_HOST_IP:9093,$DOCKER_HOST_IP:9094`
+On the first visit it asks you to create an admin account. To skip that step, add `CDK_ADMIN_EMAIL` and `CDK_ADMIN_PASSWORD` to the `conduktor-console` environment, in `conduktor-kafka-single.yml` or in `conduktor.yml` (which `full-stack.yml` reuses).
 
-Run with:
+To serve it on another port, change only the host side of the mapping, since Console always listens on `8080` inside its container. For example, for port `8090`:
+
+```yaml
+  conduktor-console:
+    ports:
+      - "8090:8080"
 ```
-docker compose -f zk-multiple-kafka-multiple.yml up
-docker compose -f zk-multiple-kafka-multiple.yml down
+
+## Kafka Connect
+
+`full-stack.yml` installs two connectors when Kafka Connect starts: Debezium MySQL and the Datagen connector. There are two ways to add your own:
+
+- Put the connector's JAR files in a `connectors` directory next to the Compose file, for example `connectors/my-connector/my.jar`. It is mounted into the container as a plugin path.
+- Add a line to the `kafka-connect` startup command in `full-stack.yml`, next to the existing ones:
+
+```sh
+confluent-hub install --no-prompt debezium/debezium-connector-postgresql:latest
 ```
 
-# FAQ
+## Data
 
-## Kafka
-
-**Q: Kafka's log is too verbose, how can I reduce it?**
-
-A: Add the following line to your docker compose environment variables: `KAFKA_LOG4J_LOGGERS: "kafka.controller=INFO,kafka.producer.async.DefaultEventHandler=INFO,state.change.logger=INFO"`. Full logging control can be accessed here: https://github.com/confluentinc/cp-docker-images/blob/master/debian/kafka/include/etc/confluent/docker/log4j.properties.template
-
-**Q: How do I delete data to start fresh?**
-
-A: Add `-v`, for example `docker compose -f full-stack.yml down -v`. It removes the containers and their volumes.
+`docker compose -f <file> down -v` removes the containers and their volumes, so the next `up` starts from scratch.
 
 Without `-v`, the Conduktor Console and PostgreSQL named volumes survive and the next `up` reuses them. Kafka and ZooKeeper start empty after a plain `down` anyway, but their old data stays on disk in anonymous volumes until you run `docker volume prune`.
 
-**Q: How do I keep Kafka data between `down` and `up`?**
+`docker compose stop` and `docker compose start` keep everything, with no volume configuration needed.
 
-A: Mount named volumes on the data directories. With ZooKeeper, persist ZooKeeper too, otherwise Kafka fails to start after the next `up`. For example in `zk-single-kafka-single.yml` (only relevant lines are shown):
-```
+To keep Kafka data across `down` and `up`, mount named volumes on the data directories. With ZooKeeper, persist ZooKeeper too, otherwise Kafka fails to start on the next `up`. In `zk-single-kafka-single.yml` (only the relevant lines):
+
+```yaml
   zoo1:
     volumes:
       - zoo1_data:/var/lib/zookeeper/data
@@ -173,98 +126,69 @@ volumes:
   kafka1_data: {}
 ```
 
-In the KRaft files, a volume on `/var/lib/kafka/data` for each broker is enough: it also holds the cluster metadata.
+In the KRaft files, one volume on `/var/lib/kafka/data` per broker is enough, since it also holds the cluster metadata.
 
-`docker compose stop` and `docker compose start` keep the data without any volume configuration.
+## Configuration recipes
 
-**Q: Can I change the zookeeper ports?**
+All snippets show only the lines to add or change.
 
-A: yes. Say you want to change `zoo1` port to `12181` (only relevant lines are shown):
-```
-  zoo1:
-    ports:
-      - "12181:12181"
-    environment:
-        ZOO_PORT: 12181
-        
+### Change a Kafka port
+
+The host port and the advertised `EXTERNAL` port must match. To move `kafka1` from `9092` to `12345` in a ZooKeeper file:
+
+```yaml
   kafka1:
-    environment:
-      KAFKA_ZOOKEEPER_CONNECT: "zoo1:12181"
-```
-
-**Q: Can I change the Kafka ports?**
-
-A: yes. Say you want to change `kafka1` port to `12345` (only relevant lines are shown). Note only `LISTENER_DOCKER_EXTERNAL` changes:
-```
-  kafka1:
-    image: confluentinc/cp-kafka:7.2.1
-    hostname: kafka1
     ports:
       - "12345:12345"
     environment:
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:19092,EXTERNAL://${DOCKER_HOST_IP:-127.0.0.1}:12345,DOCKER://host.docker.internal:29092
 ```
 
-**Q: Can I change the Conduktor Console port?**
+The KRaft files declare `KAFKA_LISTENERS` explicitly, so change `EXTERNAL` there as well:
 
-A: yes, but change only the host side of the mapping: Console always listens on `8080` inside the container. To use port `8088`:
+```yaml
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:19092,EXTERNAL://0.0.0.0:12345,DOCKER://0.0.0.0:29092,CONTROLLER://0.0.0.0:9099
 ```
-  conduktor-console:
+
+### Change a ZooKeeper port
+
+To move `zoo1` to `12181`:
+
+```yaml
+  zoo1:
     ports:
-      - "8088:8080"
-```
-
-**Q: Kafka is using a lot of disk space for testing. Can I reduce it?**
-
-A: yes. This is for testing only!!! Reduce the KAFKA_LOG_SEGMENT_BYTES to 16MB and the KAFKA_LOG_RETENTION_BYTES to 128MB
-
-```
-  kafka1:
-    image: confluentinc/cp-kafka:7.2.1
-    ...
+      - "12181:12181"
     environment:
-      ...
-      # For testing small segments 16MB and retention of 128MB
+      ZOOKEEPER_CLIENT_PORT: 12181
+
+  kafka1:
+    environment:
+      KAFKA_ZOOKEEPER_CONNECT: "zoo1:12181"
+```
+
+### Quieter broker logs
+
+```yaml
+  kafka1:
+    environment:
+      KAFKA_LOG4J_ROOT_LOGLEVEL: WARN
+      KAFKA_LOG4J_LOGGERS: "kafka.controller=WARN,state.change.logger=WARN"
+```
+
+Both variables work with the Confluent Platform 7.9 and 8.4 images.
+
+### Use less disk
+
+For local testing only: 16 MB segments and at most 128 MB kept per partition.
+
+```yaml
+  kafka1:
+    environment:
       KAFKA_LOG_SEGMENT_BYTES: 16777216
       KAFKA_LOG_RETENTION_BYTES: 134217728
 ```
 
-**Q: How do I expose Kafka?**
+## Going further
 
-A: If you want to expose Kafka outside of your local machine, you must set `KAFKA_ADVERTISED_LISTENERS` to the IP of the machine so that Kafka is externally accessible. To achieve this you can set `LISTENER_DOCKER_EXTERNAL` to the IP of the machine.
-For example, if the IP of your machine is `50.10.2.3`, follow the sample mapping below:
-
-```
-  kafka1:
-    image: confluentinc/cp-kafka:7.2.1
-    ...
-    environment:
-      ...
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka2:19093,EXTERNAL://50.10.2.3:9093,DOCKER://host.docker.internal:29093
-```
-
-**Q: How do I add connectors to Kafka connect?**
-
-Create a `connectors` directory and place your connectors there (usually in a subdirectory) `connectors/example/my.jar`
-
-The directory is automatically mounted by the `kafka-connect` Docker container
-
-OR edit the bash command which pulls connectors at runtime
-
-```
-confluent-hub install --no-prompt debezium/debezium-connector-mysql:latest
-        confluent-hub install 
-```
-
-**Q: How to disable Confluent metrics?**
-
-Add this environment variable
-```
-KAFKA_CONFLUENT_SUPPORT_METRICS_ENABLE=false
-```
-
-# Going further
-
-To learn even more, take a look at these curated lists:
-- Kafka Connect connectors: https://github.com/conduktor/awesome-kafka-connect
-- Apache Kafka resources, tools, libraries, and applications: https://github.com/conduktor/awesome-kafka
+- Kafka Connect connectors: [awesome-kafka-connect](https://github.com/conduktor/awesome-kafka-connect)
+- Kafka resources, tools and libraries: [awesome-kafka](https://github.com/conduktor/awesome-kafka)
