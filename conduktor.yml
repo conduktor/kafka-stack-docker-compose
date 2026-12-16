@@ -10,9 +10,9 @@ services:
       POSTGRES_PASSWORD: "some_password"
       POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
   conduktor-console:
-    image: conduktor/conduktor-console:1.49.1
+    image: conduktor/conduktor-console:1.50.0
     ports:
-      - "8080:8080" # host:container. Console always listens on 8080 in the container: change only the host side
+      - "8080:8080"  # host:container. Console always listens on 8080 in the container: change only the host side
     volumes:
       - conduktor_data:/var/conduktor
     environment:
